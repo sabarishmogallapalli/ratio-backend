@@ -604,7 +604,7 @@ EXERCISE_REGISTRY = {
             3: {"min_reps": 10, "max_reps": 12, "increment": 5},
         },
     },
-    "tricep diverging pressdown (long rope or 2 ropes)": {
+    "triceps diverging pressdown (long rope or 2 ropes)": {
         "rest_seconds": 60,
         "warmup_sets": 1,
         "advice": "Flare elbows slightly out and keep arms back in line with torso. Big bottom squeeze.",
@@ -624,7 +624,7 @@ EXERCISE_REGISTRY = {
             2: {"min_reps": 12, "max_reps": 15, "increment": 5},
         },
     },
-    "roman chair leg raise": {
+    "roman chair leg raise crunch": {
         "rest_seconds": 60,
         "warmup_sets": 0,
         "advice": "Allow lower back to round as you curl legs up. Push to RPE 9-10 with clean form.",
@@ -825,7 +825,7 @@ EXERCISE_REGISTRY = {
             3: {"min_reps": 8, "max_reps": 12, "increment": 5},
         },
     },
-    "chest press machine (incline or flat)": {
+    "chest press machine incline": {
         "rest_seconds": 60,
         "warmup_sets": 1,
         "advice": "Keep chest up and shoulders retracted. Push smoothly through palms.",
@@ -836,7 +836,7 @@ EXERCISE_REGISTRY = {
             3: {"min_reps": 8, "max_reps": 12, "increment": 5},
         },
     },
-    "dumbbell chest press (incline or flat)": {
+    "dumbbell chest press flat": {
         "rest_seconds": 60,
         "warmup_sets": 1,
         "advice": "Control negative. Deep stretch at bottom before pressing up.",
@@ -907,7 +907,7 @@ WEAK_POINTS_TABLE = {
     "chest": {
         "title": "Chest",
         "ex1": ["Low Incline Dumbbell Flye", "Low-To-High Cable Crossover"],
-        "ex2": ["Chest Press Machine (incline or flat)", "Dumbbell Chest Press (incline or flat)"]
+        "ex2": ["Chest Press Machine incline", "Dumbbell Chest Press flat"]
     },
     "neck": {
         "title": "Neck",
@@ -1230,19 +1230,20 @@ async def build_exercise_session_targets(exercise_name: str, chat_id: int) -> st
         last_session_sorted = sorted(last_session, key=lambda x: x["set_number"])
         total_target_sets = len(sets_config)
         completed_sets_count = len(last_session)
-        all_hit_top = (completed_sets_count >= total_target_sets and all(s["reps"] >= target_max_reps for s in last_session_sorted))
 
         heaviest_weight = max(s["weight"] for s in last_session_sorted) if last_session_sorted else 0
         is_assisted = any(ex in exercise_name for ex in ["test assisted exercise", "assisted pull-up", "paused assisted dip"])
         is_reverse_pyramid = any(ex in exercise_name for ex in ["test reverse pyramid exercise", "hack squat", "smith machine squat"])
 
         if is_reverse_pyramid:
-            all_hit_top = all(
+            reps_met = all(
                 s["reps"] >= sets_config.get(s["set_number"], {}).get("max_reps", 12)
                 for s in last_session_sorted
             )
         else:
-            all_hit_top = all(s["reps"] >= target_max_reps for s in last_session_sorted)
+            reps_met = all(s["reps"] >= target_max_reps for s in last_session_sorted)
+
+        all_hit_top = (completed_sets_count >= total_target_sets) and reps_met
 
         heaviest_weight = max(s["weight"] for s in last_session_sorted) if last_session_sorted else 0
 
@@ -1326,6 +1327,33 @@ async def build_exercise_session_targets(exercise_name: str, chat_id: int) -> st
         f"Last Set Variation: {last_set}"
     )
 
+def get_last_week_weakpoint_exercises(candidate_exercises: list[str]) -> list[str]:
+    if not candidate_exercises:
+        return []
+
+    central_tz = zoneinfo.ZoneInfo("America/Chicago")
+    seven_days_ago = (datetime.now(central_tz) - timedelta(days=7)).isoformat()
+
+    normalized_candidates = {normalize_str(ex): ex for ex in candidate_exercises}
+    logs_res = (
+        supabase.table("exercise_logs")
+        .select("exercise_name, created_at")
+        .gte("created_at", seven_days_ago)
+        .order("created_at", desc=True)
+        .execute()
+    )
+
+    done_last_week = []
+    seen = set()
+    for row in logs_res.data or []:
+        logged_clean = normalize_str(row.get("exercise_name", ""))
+        if logged_clean in normalized_candidates:
+            canonical_name = normalized_candidates[logged_clean]
+            if canonical_name not in seen:
+                seen.add(canonical_name)
+                done_last_week.append(canonical_name)
+
+    return done_last_week
 
 async def process_and_save_meal(chat_id: int, food_data: FoodStructure):
     central_tz = zoneinfo.ZoneInfo("America/Chicago")
@@ -1489,7 +1517,13 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                     if isinstance(wp_data, str):
                         reply_text = f"*{wp_key.title()} Advice:*\n\n{wp_data}"
                     else:
-                        reply_text = f"*{wp_data['title']} Weak Point Options*\n\nSelect an exercise below to view its targets and cues. *Do not do all of them in one day!*"
+                        all_options = wp_data.get("ex1", []) + wp_data.get("ex2", [])
+                        done_last_week = get_last_week_weakpoint_exercises(all_options)
+                        if done_last_week:
+                            last_week_line = "*Last 7 Days:* " + ", ".join(done_last_week)
+                        else:
+                            last_week_line = "*Last 7 Days:* None of these options logged"
+                        reply_text = f"*{wp_data['title']} Weak Point Options*\n{last_week_line}\n\nSelect an exercise below to view its targets and cues. *Do not do all of them in one day!*"
                         for ex in wp_data['ex1']:
                             keyboard_buttons.append([{"text": f"Ex 1: {ex}", "callback_data": f"wp_ex_{ex.lower()}"}])
                         for ex in wp_data['ex2']:
@@ -1682,30 +1716,74 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
         if not user_text or not chat_id:
             return {"status": "ignored"}
 
+        if chat_id in PENDING_LOGS and PENDING_LOGS[chat_id].get("awaiting_servings"):
+            if user_text.lower() in {"cancel", "/cancel"}:
+                del PENDING_LOGS[chat_id]
+                await send_telegram_reply(chat_id, "Manual meal entry cancelled.")
+                return {"status": "success"}
+
+            try:
+                servings = float(user_text.strip().rstrip("x").strip())
+                if servings <= 0:
+                    raise ValueError("Servings must be positive")
+            except ValueError:
+                await send_telegram_reply(
+                    chat_id,
+                    "*Invalid serving count.*\nReply with a positive number like `1`, `1.5`, or `2` (or type `cancel`).",
+                )
+                return {"status": "success"}
+
+            base = PENDING_LOGS[chat_id]["base_food"]
+            del PENDING_LOGS[chat_id]
+
+            serving_label = (
+                f"{servings:g} × {base['serving_size']}"
+                if servings != 1.0
+                else base["serving_size"]
+            )
+            food_data = FoodStructure(
+                food_name=base["food_name"],
+                serving_size=serving_label,
+                calories=round(base["calories"] * servings, 1),
+                protein=round(base["protein"] * servings, 1),
+                carbs=round(base["carbs"] * servings, 1),
+                fat=round(base["fat"] * servings, 1),
+            )
+            await process_and_save_meal(chat_id, food_data)
+            return {"status": "success"}
+
         if chat_id in PENDING_LOGS and PENDING_LOGS[chat_id].get("awaiting_manual_input"):
             parts = [p.strip() for p in user_text.split("|")]
 
             if len(parts) == 6:
                 try:
-                    food_data = FoodStructure(
-                        food_name=parts[0],
-                        serving_size=parts[1],
-                        calories=float(parts[2]),
-                        protein=float(parts[3]),
-                        carbs=float(parts[4]),
-                        fat=float(parts[5])
-                    )
-                    # Clear pending state once parsed successfully
-                    del PENDING_LOGS[chat_id]
-                    
-                    # Direct database save — NO LLM call needed!
-                    await process_and_save_meal(chat_id, food_data)
-                    return {"status": "success"}
+                    base_food = {
+                        "food_name":parts[0],
+                        "serving_size":parts[1],
+                        "calories":float(parts[2]),
+                        "protein":float(parts[3]),
+                        "carbs":float(parts[4]),
+                        "fat":float(parts[5]),
+                    }
 
+                    FoodStructure(**base_food)
+
+                    PENDING_LOGS[chat_id] = {
+                        "awaiting_servings": True,
+                        "base_food": base_food,
+                    }
+
+                    await send_telegram_reply(
+                        chat_id,
+                        f"Got *{base_food['food_name'].title()}* ({base_food['serving_size']} — {base_food['calories']:g} kcal, {base_food['protein']:g}g P).\n"
+                        "How many servings would you like to log? (e.g. `1`, `1.5`, `2`)",
+                    )
+                    return {"status": "success"}
+                    
                 except ValueError:
                     await send_telegram_reply(
-                        chat_id, 
-                        "⚠️ *Invalid numbers detected.*\nPlease reply using numbers for macros:\n`Food Name | Calories | Protein | Carbs | Fat`"
+                        chat_id,
+                        "⚠️ *Invalid numbers detected.*\nPlease reply using numbers for macros:\n`Food Name | Serving Size | Calories | Protein | Carbs | Fat`",
                     )
                     return {"status": "success"}
             else:
@@ -1716,7 +1794,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                 return {"status": "success"}
 
         if user_text == "/start":
-            welcome_message = "Welcome to the workout and meal tracker: Type '/meal' to log a nutrition, '/profile' for baseline body stats and in-body scans, or the specific phase and area '/phase_1_upper_1'"
+            welcome_message = f"Welcome to the workout and meal tracker: Type '/meal' to log a nutrition, '/profile' for baseline body stats and in-body scans, or the specific phase and area '/phase_1_upper_1'. You are currently on Phase {current_phase} (Week {current_week}) Sessions this week: {profile_res.data[0].get("workouts_completed_this_week", 0) + 1}/5 "
             await send_telegram_reply(chat_id, welcome_message)
             return {"status": "success"}
         if user_text.lower() == ("/phase_test_exercise"):
@@ -2160,7 +2238,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                         unique_matches.append(item)
 
                 multiplier_label = f" ({multiplier}x)" if multiplier != 1.0 else ""
-                msg_text = f"🔍 Found *{len(unique_matches)} matching meal(s)* in your history for '{food_query}'{multiplier_label}:\nTap one to re-log instantly, or choose a new method below:"
+                msg_text = f"Found *{len(unique_matches)} matching meal(s)* in your history for '{food_query}'{multiplier_label}:\nTap one to re-log instantly, or choose a new method below:"
 
                 PENDING_LOGS[chat_id] = {
                     "raw_text": raw_food_text,
