@@ -1439,7 +1439,9 @@ async def process_and_save_meal(chat_id: int, food_data: FoodStructure):
 
     await send_telegram_reply(chat_id, reply)
 
-def get_superset_keyboard(exercise_name: str, current_phase) -> Optional[dict]:
+def get_superset_keyboard(exercise_name: str, current_phase, workout_day: str = "") -> Optional[dict]:
+    if workout_day.strip().lower() != "l2":
+        return None
     partner = None
     prefix = None
 
@@ -1544,13 +1546,15 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                                 "p1a_", "p2u1_", "p2u2_", "p2l1_", "p2l2_", "p2a_", "wp_ex_"]
             if any(callback_data.startswith(p) for p in workout_prefixes):
                 raw_slug = callback_data
+                matched_prefix = ""
                 for prefix in workout_prefixes:
                     if raw_slug.startswith(prefix):
                         raw_slug = raw_slug.replace(prefix, "")
                         break
                 exercise_name = match_exercise(
                     raw_slug) or raw_slug.replace("-", " ").lower().strip()
-                ACTIVE_EXERCISE_SESSIONS[chat_id] = exercise_name
+                day_tag = matched_prefix.rstrip("_")[-2:] if matched_prefix.startswith(("p1", "p2")) else ""
+                ACTIVE_EXERCISE_SESSIONS[chat_id] = {"exercise": exercise_name, "day": day_tag,}
 
                 reply_text = await build_exercise_session_targets(exercise_name, chat_id)
 
@@ -2292,7 +2296,9 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
         if "note" in user_text.lower():
             central_tz = zoneinfo.ZoneInfo("America/Chicago")
             raw_note = user_text.split("note:", 1)[1].strip()
-            active_ex = ACTIVE_EXERCISE_SESSIONS.get(chat_id)
+            session = ACTIVE_EXERCISE_SESSIONS.get(chat_id)
+            active_ex = session["exercise"] if isinstance(session, dict) else session
+            active_day = session.get("day", "") if isinstance(session, dict) else ""
             if raw_note and active_ex:
                 supabase.table("user_exercise_notes").upsert({
                     "chat_id": chat_id,
@@ -2512,7 +2518,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             total_target_sets = len(sets_config)
             next_set_advice = ""
             # intensity_advice = ex_info.get("advice", "")
-            superset_markup = get_superset_keyboard(exercise, current_phase)
+            superset_markup = get_superset_keyboard(exercise, current_phase, active_day)
             if set_count >= total_target_sets:
                 ACTIVE_EXERCISE_SESSIONS.pop(chat_id, None)
                 next_set_advice = f"*Exercise Complete!* {total_target_sets} sets logged at {lift_data.weight} lbs."
