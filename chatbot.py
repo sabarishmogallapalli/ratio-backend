@@ -2463,7 +2463,9 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
         if is_workout:
             clean_text = user_text.replace("workout:", "").replace(
                 "upper", "").replace("lower", "").replace("w", "").strip()
-            active_ex = ACTIVE_EXERCISE_SESSIONS.get(chat_id)
+            session = ACTIVE_EXERCISE_SESSIONS.get(chat_id)
+            active_ex = session.get("exercise") if isinstance(session, dict) else session
+            active_day = session.get("day", "") if isinstance(session, dict) else ""
             if active_ex and not any(normalize_str(ex_word) in normalize_str(clean_text) for ex_word in EXERCISE_REGISTRY.keys()):
                 clean_text = f"{active_ex} {clean_text}"
             schema_string = json.dumps(WorkoutStructure.model_json_schema())
