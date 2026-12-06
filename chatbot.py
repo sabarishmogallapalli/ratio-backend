@@ -907,7 +907,7 @@ WEAK_POINTS_TABLE = {
     "chest": {
         "title": "Chest",
         "ex1": ["Low Incline Dumbbell Flye", "Low-To-High Cable Crossover"],
-        "ex2": ["Chest Press Machine incline", "Dumbbell Chest Press flat"]
+        "ex2": ["Chest Press Machine Incline", "Dumbbell Chest Press Flat"]
     },
     "neck": {
         "title": "Neck",
@@ -1331,8 +1331,12 @@ def get_last_week_weakpoint_exercises(candidate_exercises: list[str]) -> list[st
     if not candidate_exercises:
         return []
 
+
+
+    now = datetime.now(central_tz)
+    start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     central_tz = zoneinfo.ZoneInfo("America/Chicago")
-    seven_days_ago = (datetime.now(central_tz) - timedelta(days=7)).isoformat()
+    seven_days_ago = (start_of_today - timedelta(days=7)).isoformat()
 
     normalized_candidates = {normalize_str(ex): ex for ex in candidate_exercises}
     logs_res = (
@@ -2326,8 +2330,11 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             central_tz = zoneinfo.ZoneInfo("America/Chicago")
             clean_profile_text = user_text.lower().replace("profile:", "").strip()
 
-            from datetime import timedelta
-            thirty_days_ago = (datetime.now(central_tz) - timedelta(days=30)).isoformat()
+            now = datetime.now(central_tz)
+            start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+            today_str = start_of_today.isoformat()
+
+            thirty_days_ago = (start_of_today - timedelta(days=30)).isoformat()
             
             workout_history = supabase.table("exercise_logs") \
                 .select("exercise_name, weight, reps, created_at") \
@@ -2533,17 +2540,17 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                 is_reverse_pyramid = any(ex in exercise for ex in ["test reverse pyramid exercise", "hack squat", "smith machine squat"])
                 is_assisted = any(ex in exercise for ex in ["test assisted exercise", "assisted pull-up", "paused assisted dip"])
                 if is_assisted:
-                    next_set_advice = f"\n\n *{exercise.title()} Set {next_set_count} Target:* {lift_data.weight} lbs - {max_reps} reps."
+                    next_set_advice = f"*{exercise.title()} Set {next_set_count} Target:* {lift_data.weight} lbs - {max_reps} reps."
                 elif is_reverse_pyramid:
                     next_targets = sets_config.get(next_set_count, curr_targets)
                     drop_percent = next_targets["drop_percent"]
                     drop_weight = round((lift_data.weight * (1 - drop_percent)) / 2.5) * 2.5
-                    next_set_advice = f"\n\n *{exercise.title()} Set {next_set_count} Target:* Drop weight. *{drop_weight} lbs* - *{next_targets['max_reps']} reps*."
+                    next_set_advice = f"*{exercise.title()} Set {next_set_count} Target:* Drop weight. *{drop_weight} lbs* - *{next_targets['max_reps']} reps*."
                 else:
                     if lift_data.reps >= max_reps:
-                        next_set_advice = f"\n\n *{exercise.title()} Set {next_set_count} Target:* **{lift_data.weight} lbs** - {max_reps} reps"
+                        next_set_advice = f"*{exercise.title()} Set {next_set_count} Target:* **{lift_data.weight} lbs** - {max_reps} reps"
                     else:
-                        next_set_advice = f"\n\n *{exercise.title()} Set {next_set_count} Target:* **{lift_data.weight} lbs** - {max_reps} reps"
+                        next_set_advice = f"*{exercise.title()} Set {next_set_count} Target:* **{lift_data.weight} lbs** - {max_reps} reps"
                     # if set_count == 1 and lift_data.reps < min_reps:
                     #     drop_weight = max(0, lift_data.weight - 5)
                     #     next_set_advice = f"\n\n *Safety Net Triggered (Too Heavy):* You got fewer than {min_reps} reps on Set 1. **Drop down to {drop_weight} lbs** for Sets 2+ to stay in the hypertrophy zone."
@@ -2575,7 +2582,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
 
             reply_msg = (
                 f" *{exercise.title()}* - Set {set_count}\n"
-                f" {lift_data.weight} lbs × {lift_data.reps} reps\n\n"
+                f" {lift_data.weight} lbs × {lift_data.reps} reps\n"
                 f" {next_set_advice}"
             )
             await send_telegram_reply(chat_id, reply_msg, reply_markup=superset_markup)
