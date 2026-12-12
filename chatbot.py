@@ -1333,9 +1333,9 @@ def get_last_week_weakpoint_exercises(candidate_exercises: list[str]) -> list[st
 
 
 
+    central_tz = zoneinfo.ZoneInfo("America/Chicago")
     now = datetime.now(central_tz)
     start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    central_tz = zoneinfo.ZoneInfo("America/Chicago")
     seven_days_ago = (start_of_today - timedelta(days=7)).isoformat()
 
     normalized_candidates = {normalize_str(ex): ex for ex in candidate_exercises}
