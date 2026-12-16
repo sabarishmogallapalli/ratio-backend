@@ -1806,7 +1806,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             if not profile_res.data:
                 return "Profile not found. Please set up your baseline first!"
             profile = profile_res.data[0]
-            workouts_completed = profile.get("workouts_completed_this_week", 0) + 1
+            workouts_completed = profile.get("workouts_completed_this_week") or 0
             welcome_message = f"Welcome to the workout and meal tracker: Type '/meal' to log a nutrition, '/profile' for baseline body stats and in-body scans, or the specific phase and area '/phase_1_upper_1'. You are currently on Phase {current_phase} (Week {current_week}) Sessions this week: {workouts_completed}/5 "
             await send_telegram_reply(chat_id, welcome_message)
             return {"status": "success"}
