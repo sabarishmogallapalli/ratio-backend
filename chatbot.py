@@ -12,6 +12,7 @@ from groq import Groq
 import json
 from dotenv import load_dotenv
 import os
+from zoneinfo import ZoneInfo
 
 load_dotenv()
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -999,6 +1000,35 @@ def generate_warmup_guide(warmup_count: int, working_weight: float, exercise_nam
         w3 = round((working_weight * m3) / 2.5) * 2.5
         return f"• Warm-Up Set 1: {w1} lbs × 6-10 reps ({pct1})\n• Warm-Up Set 2: {w2} lbs × 4-6 reps ({pct2})\n• Warm-Up Set 3: {w3} lbs × 3-4 reps ({pct3})"
 
+def most_recent_sunday_midnight(now_local: datetime) -> datetime:
+    # Monday=0 ... Saturday=5, Sunday=6 -> days since Sunday is (weekday + 1) % 7
+    days_since_sunday = (now_local.weekday() + 1) % 7
+    sunday_date = (now_local - timedelta(days=days_since_sunday)).date()
+    return datetime.combine(sunday_date, time.min, tzinfo=TZ)
+
+def sync_weekly_reset(profile: dict, supabase_client) -> dict:
+    now_local = datetime.now(ZoneInfo("America/Chicago"))
+    current_week_start = most_recent_sunday_midnight(now_local)
+    last_reset_raw = profile.get("last_weekly_reset")
+
+    needs_reset = True
+    if last_reset_raw:
+        last_reset = datetime.fromisoformat(str(last_reset_raw))
+        if last_reset.tzinfo is None:
+            last_reset = last_reset.replace(tzinfo=ZoneInfo("America/Chicago"))
+        else:
+            last_reset = last_reset.astimezone(ZoneInfo("America/Chicago"))
+        needs_reset = last_reset < current_week_start
+
+    if needs_reset:
+        updates = {
+            "workouts_completed_this_week": 0,
+            "last_weekly_reset": now_local.isoformat(),
+        }
+        supabase_client.table("user_profiles").update(updates).eq("chat_id", profile["chat_id"]).execute()
+        profile.update(updates)
+
+    return profile
 
 async def send_telegram_reply(chat_id: int, text: str, reply_markup: dict = None):
     payload = {
@@ -1127,10 +1157,17 @@ async def handle_workout_completion(chat_id: int) -> str:
         return "Profile not found. Please set up your baseline first!"
 
     profile = profile_res.data[0]
+    profile["chat_id"] = chat_id
+
+    profile = sync_weekly_reset(profile, supabase)
 
     workouts_completed = profile.get("workouts_completed_this_week", 0) + 1
     current_week = profile.get("current_week", 1)
     current_phase = profile.get("current_phase", 1)
+
+    supabase.table("user_profiles").update({
+        "workouts_completed_this_week": workouts_completed,
+    }).eq("chat_id", chat_id).execute()
 
     return_string = f" *Workout Complete!*\n\nYou are currently on:\n• Phase {current_phase}\n• Week {current_week}\n• Sessions this week: {workouts_completed}/5 "
 
