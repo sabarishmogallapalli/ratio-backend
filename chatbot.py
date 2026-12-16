@@ -1134,8 +1134,8 @@ async def handle_workout_completion(chat_id: int) -> str:
 
     return_string = f" *Workout Complete!*\n\nYou are currently on:\n• Phase {current_phase}\n• Week {current_week}\n• Sessions this week: {workouts_completed}/5 "
 
-    if workouts_completed > 5:
-        workouts_completed = 1 #6th workout
+    if workouts_completed >= 5:
+        workouts_completed = 0 #6th workout
         current_week += 1
 
     if current_week > 5:
