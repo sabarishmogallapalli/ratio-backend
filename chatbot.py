@@ -1128,7 +1128,7 @@ async def handle_workout_completion(chat_id: int) -> str:
 
     profile = profile_res.data[0]
 
-    workouts_completed = profile.get("workouts_completed_this_week", 0)
+    workouts_completed = profile.get("workouts_completed_this_week", 0) + 1
     current_week = profile.get("current_week", 1)
     current_phase = profile.get("current_phase", 1)
 
