@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request, BackgroundTasks
 from google import genai
 from google.genai import types
-from datetime import datetime, date, timezone, timedelta
+from datetime import datetime, date, timezone, timedelta, time
 import zoneinfo
 import httpx
 from typing import Optional
@@ -1004,7 +1004,8 @@ def most_recent_sunday_midnight(now_local: datetime) -> datetime:
     # Monday=0 ... Saturday=5, Sunday=6 -> days since Sunday is (weekday + 1) % 7
     days_since_sunday = (now_local.weekday() + 1) % 7
     sunday_date = (now_local - timedelta(days=days_since_sunday)).date()
-    return datetime.combine(sunday_date, time.min, tzinfo=TZ)
+    central_tz = zoneinfo.ZoneInfo("America/Chicago")
+    return datetime.combine(sunday_date, time.min, tzinfo=central_tz)
 
 def sync_weekly_reset(profile: dict, supabase_client) -> dict:
     now_local = datetime.now(ZoneInfo("America/Chicago"))
@@ -1150,7 +1151,7 @@ async def delayed_rest_reminder(chat_id: int, exercise_name: str, next_set: int,
 async def handle_workout_completion(chat_id: int) -> str:
 
     profile_res = supabase.table("user_profiles").select(
-        "workouts_completed_this_week, current_week, current_phase"
+        "workouts_completed_this_week, current_week, current_phase, last_weekly_reset"
     ).eq("chat_id", chat_id).execute()
 
     if not profile_res.data:
