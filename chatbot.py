@@ -1022,16 +1022,8 @@ def sync_weekly_reset(profile: dict, supabase_client) -> dict:
         needs_reset = last_reset < current_week_start
 
     if needs_reset:
-        current_week = (profile.get("current_week") or 1) + 1
-        current_phase = profile.get("current_phase") or 1
-
-        if current_week > 5:
-            current_week = 1
-            current_phase = 2 if current_phase in [1, "Phase 1"] else 1
         updates = {
             "workouts_completed_this_week": 0,
-            "current_week": current_week,
-            "current_phase": current_phase,
             "last_weekly_reset": now_local.isoformat(),
         }
         supabase_client.table("user_profiles").update(updates).eq("chat_id", profile["chat_id"]).execute()
@@ -1836,9 +1828,10 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                 return {"status": "success"}
 
         if user_text == "/start":
-            profile_res = supabase.table("user_profiles").select("workouts_completed_this_week, current_week, current_phase").eq("chat_id", chat_id).execute()
+            profile_res = supabase.table("user_profiles").select("workouts_completed_this_week, current_week, current_phase, last_weekly_reset").eq("chat_id", chat_id).execute()
             if not profile_res.data:
-                return "Profile not found. Please set up your baseline first!"
+                await send_telegram_reply(chat_id, "Profile not found. Please set up your baseline first!")
+                return {"status": "success"}
             profile = profile_res.data[0]
             profile["chat_id"] = chat_id
             profile = sync_weekly_reset(profile, supabase)
@@ -1847,7 +1840,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             start_week = profile.get("current_week") or 1
             start_phase = profile.get("current_phase") or 1
 
-            phase_num = 2 if start_phase in [2, "Phase 2"] else 1
+            phase_num = 2 if str(start_phase).strip().lower() in {"2", "phase 2"} else 1
             next_phase = 2 if phase_num == 1 else 1
 
             welcome_message = f"Welcome to the workout and meal tracker: Type '/meal' to log a nutrition, '/profile' for baseline body stats and in-body scans, or the specific phase and area '/phase_1_upper_1'. You are currently on Phase {current_phase} (Week {current_week}) Sessions this week: {workouts_completed}/5 "
@@ -1860,11 +1853,27 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                     )
                 else:
                     welcome_message += (
-                        f"\n\nWeek {start_week} complete! You're ready to move on to "
+                        f"\n\nWeek {start_week} complete! Use /next_week when you're ready to move on to "
                         f"Week {start_week + 1}."
                     )
             
             await send_telegram_reply(chat_id, welcome_message)
+            return {"status": "success"}
+
+        if user_text.lower() == "/next_week":
+            next_week = int(current_week or 1) + 1
+            supabase.table("user_profiles").update({"current_week": next_week}).eq("chat_id", chat_id).execute()
+            await send_telegram_reply(chat_id, f"Updated to *Phase {current_phase}, Week {next_week}*.")
+            return {"status": "success"}
+
+        if user_text.lower() == "/switch_phase":
+            curr_num = 2 if str(current_phase).strip().lower() in {"2", "phase 2"} else 1
+            new_phase = 2 if curr_num == 1 else 1
+            supabase.table("user_profiles").update({
+                "current_phase": new_phase,
+                "current_week": 1,
+            }).eq("chat_id", chat_id).execute()
+            await send_telegram_reply(chat_id, f"Switched to *Phase {new_phase} (Week 1)*.")
             return {"status": "success"}
         if user_text.lower() == ("/phase_test_exercise"):
             test_msg_text = f"JEFF NIPPARD TEST EXERCISE\n\n Phase {current_phase} (Week {current_week})\n"
