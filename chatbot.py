@@ -1022,8 +1022,16 @@ def sync_weekly_reset(profile: dict, supabase_client) -> dict:
         needs_reset = last_reset < current_week_start
 
     if needs_reset:
+        current_week = (profile.get("current_week") or 1) + 1
+        current_phase = profile.get("current_phase") or 1
+
+        if current_week > 5:
+            current_week = 1
+            current_phase = 2 if current_phase in [1, "Phase 1"] else 1
         updates = {
             "workouts_completed_this_week": 0,
+            "current_week": current_week,
+            "current_phase": current_phase,
             "last_weekly_reset": now_local.isoformat(),
         }
         supabase_client.table("user_profiles").update(updates).eq("chat_id", profile["chat_id"]).execute()
@@ -1149,10 +1157,12 @@ async def delayed_rest_reminder(chat_id: int, exercise_name: str, next_set: int,
 
 
 async def handle_workout_completion(chat_id: int) -> str:
-
-    profile_res = supabase.table("user_profiles").select(
-        "workouts_completed_this_week, current_week, current_phase, last_weekly_reset"
-    ).eq("chat_id", chat_id).execute()
+    profile_res = (
+        supabase.table("user_profiles")
+        .select("workouts_completed_this_week, current_week, current_phase, last_weekly_reset")
+        .eq("chat_id", chat_id)
+        .execute()
+    )
 
     if not profile_res.data:
         return "Profile not found. Please set up your baseline first!"
@@ -1162,35 +1172,21 @@ async def handle_workout_completion(chat_id: int) -> str:
 
     profile = sync_weekly_reset(profile, supabase)
 
-    workouts_completed = profile.get("workouts_completed_this_week", 0) + 1
-    current_week = profile.get("current_week", 1)
-    current_phase = profile.get("current_phase", 1)
+    workouts_completed = (profile.get("workouts_completed_this_week") or 0) + 1
+    current_week = profile.get("current_week") or 1
+    current_phase = profile.get("current_phase") or 1
 
     supabase.table("user_profiles").update({
         "workouts_completed_this_week": workouts_completed,
     }).eq("chat_id", chat_id).execute()
 
-    return_string = f" *Workout Complete!*\n\nYou are currently on:\n• Phase {current_phase}\n• Week {current_week}\n• Sessions this week: {workouts_completed}/5 "
-
-    if workouts_completed > 5:
-        workouts_completed = 1 #6th workout
-        current_week += 1
-
-    if current_week > 5:
-        return_string += "Phase Complete. Take In-Body Assessment Before Starting Next Phase."
-        current_week = 1
-        if current_phase in [1, "Phase 1"]:
-            current_phase = 2
-        elif current_phase in [2, "Phase 2"]:
-            current_phase = 1
-
-    supabase.table("user_profiles").update({
-        "workouts_completed_this_week": workouts_completed,
-        "current_week": current_week,
-        "current_phase": current_phase
-    }).eq("chat_id", chat_id).execute()
-
-    return return_string
+    return (
+        f"*Workout Complete!*\n\n"
+        f"You are currently on:\n"
+        f"• Phase {current_phase}\n"
+        f"• Week {current_week}\n"
+        f"• Sessions this week: {workouts_completed}/5"
+    )
 
 
 async def build_exercise_session_targets(exercise_name: str, chat_id: int) -> str:
@@ -1844,8 +1840,30 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             if not profile_res.data:
                 return "Profile not found. Please set up your baseline first!"
             profile = profile_res.data[0]
+            profile["chat_id"] = chat_id
+            profile = sync_weekly_reset(profile, supabase)
+
             workouts_completed = profile.get("workouts_completed_this_week") or 0
+            start_week = profile.get("current_week") or 1
+            start_phase = profile.get("current_phase") or 1
+
+            phase_num = 2 if start_phase in [2, "Phase 2"] else 1
+            next_phase = 2 if phase_num == 1 else 1
+
             welcome_message = f"Welcome to the workout and meal tracker: Type '/meal' to log a nutrition, '/profile' for baseline body stats and in-body scans, or the specific phase and area '/phase_1_upper_1'. You are currently on Phase {current_phase} (Week {current_week}) Sessions this week: {workouts_completed}/5 "
+
+            if workouts_completed >= 5:
+                if start_week >= 5:
+                    welcome_message += (
+                        f"\n\nPhase {phase_num} complete! Take an InBody assessment and "
+                        f"switch to Phase {next_phase} (Week 1) for your next workout."
+                    )
+                else:
+                    welcome_message += (
+                        f"\n\nWeek {start_week} complete! You're ready to move on to "
+                        f"Week {start_week + 1}."
+                    )
+            
             await send_telegram_reply(chat_id, welcome_message)
             return {"status": "success"}
         if user_text.lower() == ("/phase_test_exercise"):
