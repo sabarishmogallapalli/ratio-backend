@@ -1297,7 +1297,7 @@ async def build_exercise_session_targets(exercise_name: str, chat_id: int) -> st
                 rec_text = f"Keep Set 1 steady at *{target_working_weight} lbs* for the reverse pyramid today until you hit {target_max_reps} on this set."
             else:
                 target_working_weight = heaviest_weight
-                rec_text = f"Keep the weight steady at *{target_working_weight} lbs* for all {total_target_sets} working sets today until you hit {target_max_reps} reps on every single set."
+                rec_text = f"Same weight at *{target_working_weight} lbs* for {total_target_sets} working sets of {target_max_reps} reps"
 
         # if successful_at_top:
         #     best_top_set = max(successful_at_top, key=lambda x: x["weight"])
@@ -2031,27 +2031,27 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
                               "Warm-Up: 5-10 min cardio, Arm Circles, Arm Swings, Front-to-Back Leg Swings, Side-to-Side Leg Swings (10 reps per side), Cable External Rotational (15 reps per side)\n Weak Point Exercise (8-12 reps) (Ex 1: 3 sets Ex 2: 2 sets)\n\n"
             p1_wp1_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "Shoulders (8-12 reps) (3 sets)",
+                    [{"text": "Shoulders",
                       "callback_data": "wp_shoulders"}],
-                    [{"text": "Lats (8-12 reps) (3 sets)",
+                    [{"text": "Lats",
                       "callback_data": "wp_lats"}],
-                    [{"text": "Quads (8-12 reps) (3 sets)",
+                    [{"text": "Quads",
                       "callback_data": "wp_quads"}],
-                    [{"text": "Glutes (8-12 reps) (3 sets)",
+                    [{"text": "Glutes",
                       "callback_data": "wp_glutes"}],
-                    [{"text": "Chest (8-12 reps) (3 sets)",
+                    [{"text": "Chest",
                       "callback_data": "wp_chest"}],
-                    [{"text": "Neck (8-12 reps) (3 sets)",
+                    [{"text": "Neck",
                       "callback_data": "wp_neck"}],
-                    [{"text": "Hamstrings (8-12 reps) (3 sets)",
+                    [{"text": "Hamstrings",
                       "callback_data": "wp_hamstrings"}],
-                    [{"text": "Calves (8-12 reps) (3 sets)",
+                    [{"text": "Calves",
                       "callback_data": "wp_calves"}],
-                    [{"text": "Mid-Back (8-12 reps) (3 sets)",
+                    [{"text": "Mid-Back",
                       "callback_data": "wp_mid-back"}],
-                    [{"text": "Upper Traps (8-12 reps) (3 sets)",
+                    [{"text": "Upper Traps",
                       "callback_data": "wp_upper traps"}],
-                    [{"text": "Abs (8-12 reps) (3 sets)",
+                    [{"text": "Abs",
                       "callback_data": "wp_abs"}],
 
                     [{"text": "Finish Workout",
