@@ -2006,17 +2006,17 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             "Ready to log! Just conversationally type in your current exercise, weight, and reps below to permanently store your performance set. (ie. lower: RDL 60 lbs 10 reps)\n\n"
             p1_l2_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "leg press (8 reps) (3 sets)",
+                    [{"text": "leg press",
                       "callback_data": "p1l2_leg-press"}],
-                    [{"text": "paused barbell rdl (8 reps) (2 sets)",
+                    [{"text": "paused barbell rdl",
                         "callback_data": "p1l2_paused-barbell-rdl"}],
-                    [{"text": "seated calf raise (10-12 reps) (3 sets)",
+                    [{"text": "seated calf raise",
                         "callback_data": "p1l2_seated-calf-raise"}],
-                    [{"text": "lying leg curl (8-10 reps) (3 sets)",
+                    [{"text": "lying leg curl",
                       "callback_data": "p1l2_lying-leg-curl"}],
-                    [{"text": "machine hip adduction (super set with sissy squat) (10-12 reps) (3 sets)",
+                    [{"text": "machine hip adduction (super set with sissy squat)",
                       "callback_data": "p1l2_machine-hip-adduction"}],
-                    [{"text": "sissy squat (super set with machine hip adduction) (10-12 reps) (3 sets)",
+                    [{"text": "sissy squat (super set with machine hip adduction)",
                       "callback_data": "p1l2_sissy-squat"}],
 
                     [{"text": "Finish Workout",
@@ -2060,23 +2060,23 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             }
             await send_telegram_reply(chat_id, p1_wp1_msg_text, reply_markup=p1_wp1_keyboard)
             p1_arms_text = "JEFF NIPPARD PHASE 1 ARMS CHECKLIST\n\n"
-            "seated db french press (10 reps) (3 sets)\n\n"
-            "bottom-2/3 constant tension preacher curl (12-15 reps) (2 sets)\n\n"
-            "bayesian cable curl (10-12 reps) (3 sets)\n\n"
-            "cable triceps kickback (12-15 reps) (2 sets)\n\n"
-            "cable crunch (10-12 reps) (3 sets)\n\n"
+            "seated db french press\n\n"
+            "bottom-2/3 constant tension preacher curl\n\n"
+            "bayesian cable curl\n\n"
+            "cable triceps kickback\n\n"
+            "cable crunch\n\n"
             "Ready to log! Just text your sets normally.\n\n"
             p1_arms_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "seated db french press (10 reps) (3 sets)",
+                    [{"text": "seated db french press",
                         "callback_data": "p1a_seated-db-french-press"}],
-                    [{"text": "bottom-2/3 constant tension preacher curl (12-15 reps) (2 sets)",
+                    [{"text": "bottom-2/3 constant tension preacher curl",
                         "callback_data": "p1a_bottom-2/3-constant-tension-preacher-curl"}],
-                    [{"text": "bayesian cable curl (10-12 reps) (3 sets)",
+                    [{"text": "bayesian cable curl",
                         "callback_data": "p1a_bayesian-cable-curl"}],
-                    [{"text": "cable triceps kickback (12-15 reps) (2 sets)",
+                    [{"text": "cable triceps kickback",
                         "callback_data": "p1a_cable-triceps-kickback"}],
-                    [{"text": "cable crunch (10-12 reps) (3 sets)",
+                    [{"text": "cable crunch",
                       "callback_data": "p1a_cable-crunch"}],
 
                     [{"text": "Finish Workout",
@@ -2090,29 +2090,29 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             deload_label = " - Semi-Deload Week" if current_week % 5 == 0 else ""
             p2_u1_msg_text = f"**JEFF NIPPARD PHASE 2 UPPER DAY 1 CHECKLIST**\n\n **Phase:** {current_phase} (Week {current_week} {deload_label})\n"
             "Warm-Up: 5-10 min cardio, Arm Circles, Arm Swings, Front-to-Back Leg Swings, Side-to-Side Leg Swings (10 reps per side), Cable External Rotational (15 reps per side)\n\n"
-            "cuffed behind-the-back Lateral Raise (10-12 reps) (3 sets)\n\n"
-            "lat-focused cable row (10-12 reps) (3 sets)\n\n"
-            "1-arm lat pull-in (12-15 reps) (2 sets)\n\n"
-            "chest-supported machine row + kelso shrug (8-10 + 4-6 reps) (3 sets)\n\n"
-            "low incline dumbbell press (8-10 reps) (3 sets)\n\n"
-            "bent-over cable pec flye (w/ integrated partials) (12-15 reps) (3 sets)\n\n"
-            "dual-cable triceps press (10-12 reps) (3 sets)\n\n"
+            "cuffed behind-the-back Lateral Raise\n\n"
+            "lat-focused cable row\n\n"
+            "1-arm lat pull-in\n\n"
+            "chest-supported machine row + kelso shrug\n\n"
+            "low incline dumbbell press\n\n"
+            "bent-over cable pec flye (w/ integrated partials)\n\n"
+            "dual-cable triceps press\n\n"
             "Ready to log! Just conversationally type in your current exercise, weight, and reps below to permanently store your performance set. (ie. upper: Flat db press 75 lbs for 6 reps)\n\n"
             p2_u1_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "cuffed behind-the-back Lateral Raise (10-12 reps) (3 sets)",
+                    [{"text": "cuffed behind-the-back Lateral Raise",
                         "callback_data": "p2u1_cuffed-behind-the-back-lateral-raise"}],
-                    [{"text": "lat-focused cable row (10-12 reps) (3 sets)",
+                    [{"text": "lat-focused cable row",
                         "callback_data": "p2u1_lat-focused-cable-row"}],
-                    [{"text": "1-arm lat pull-in (12-15 reps) (2 sets)",
+                    [{"text": "1-arm lat pull-in",
                                             "callback_data": "p2u1_1-arm-lat-pull-in"}],
-                    [{"text": "machine chest-supported row + kelso shrug (8-10 + 4-6 reps) (3 sets)",
+                    [{"text": "machine chest-supported row + kelso shrug",
                         "callback_data": "p2u1_machine chest-supported row + kelso shrug"}],
-                    [{"text": "low incline dumbbell press (8-10 reps) (3 sets)",
+                    [{"text": "low incline dumbbell press",
                         "callback_data": "p2u1_low-incline-db-press"}],
-                    [{"text": "bent-over cable pec flye (w/ integrated partials) (12-15 reps) (3 sets)",
+                    [{"text": "bent-over cable pec flye (w/ integrated partials)",
                       "callback_data": "p2u1_bent-over-cable-pec-flye-(w/-integrated-partials)"}],
-                    [{"text": "dual-cable triceps press (10-12 reps) (3 sets)",
+                    [{"text": "dual-cable triceps press",
                         "callback_data": "p2u1_dual-cable-triceps-press"}],
 
                     [{"text": "Finish Workout",
@@ -2135,19 +2135,19 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             "Ready to log! Just conversationally type in your current exercise, weight, and reps below to permanently store your performance set. (ie. upper: Flat db press 75 lbs for 6 reps)\n\n"
             p2_u2_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "dual-handle lat pulldown (mid-back + lats) (10-12 reps) (3 sets)",
+                    [{"text": "dual-handle lat pulldown (mid-back + lats)",
                       "callback_data": "p2u2_dual-handle-lat-pulldown (mid-back + lats)"}],
-                    [{"text": "chest-supported machine row (8-10 reps) (3 sets)",
+                    [{"text": "chest-supported machine row",
                         "callback_data": "p2u2_chest-supported-machine-row"}],
-                    [{"text": "seated dumbbell shoulder press (10-12 reps) (3 sets)",
+                    [{"text": "seated dumbbell shoulder press",
                                             "callback_data": "p2u2_seated-dumbbell-shoulder-press"}],
-                    [{"text": "decline machine chest press (8-10 reps) (3 sets)",
+                    [{"text": "decline machine chest press",
                         "callback_data": "p2u2_decline-machine-chest-press"}],
-                    [{"text": "concentration cable curl (10-12 reps) (2 sets)",
+                    [{"text": "concentration cable curl",
                         "callback_data": "p2u2_concentration-cable-curl"}],
-                    [{"text": "cross-body cable y-raise (10-12 reps) (3 sets)",
+                    [{"text": "cross-body cable y-raise",
                         "callback_data": "p2u2_cross-body-cable-y-raise"}],
-                    [{"text": "rear delt 45 degrees cable flye (12-15 reps) (3 sets)",
+                    [{"text": "rear delt 45 degrees cable flye",
                         "callback_data": "p2u2_rear-delt-45-degrees-cable-flye"}],
 
                     [{"text": "Finish Workout",
@@ -2168,15 +2168,15 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             "Ready to log! Just conversationally type in your current exercise, weight, and reps below to permanently store your performance set. (ie. lower: RDL 60 lbs 10 reps)\n\n"
             p2_l1_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "Smith Machine Squat (4,6,8 reps) (3 sets)",
+                    [{"text": "Smith Machine Squat",
                         "callback_data": "p2l1_smith-machine-squat"}],
-                    [{"text": "Seated Leg Curl (8-10 reps) (3 sets)",
+                    [{"text": "Seated Leg Curl",
                       "callback_data": "p2l1_seated-leg-curl"}],
-                    [{"text": "Leg Extension (10-12 reps) (3 sets)",
+                    [{"text": "Leg Extension",
                       "callback_data": "p2l1_leg-extension"}],
-                    [{"text": "Machine Hip Adduction (10-12 reps) (3 sets)",
+                    [{"text": "Machine Hip Adduction",
                         "callback_data": "p2l1_machine-hip-adduction"}],
-                    [{"text": "Dumbbell Calf Jumps (12-15 reps) (3 sets)",
+                    [{"text": "Dumbbell Calf Jumps",
                         "callback_data": "p2l1_dumbbell-calf-jumps"}],
 
                     [{"text": "Finish Workout",
@@ -2189,26 +2189,26 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             deload_label = " - Semi-Deload Week" if current_week % 5 == 0 else ""
             p2_l2_msg_text = f"JEFF NIPPARD PHASE 2 LOWER DAY 2 CHECKLIST\n\n Phase: {current_phase} (Week {current_week} {deload_label})\n"
             "Warm-Up: 5-10 min cardio, Arm Circles, Arm Swings, Front-to-Back Leg Swings, Side-to-Side Leg Swings (10 reps per side), Cable External Rotational (15 reps per side)\n\n"
-            "lying leg curl (8-10 reps) (3 sets)\n\n"
-            "smith machine reverse lunge (8 reps) (3 sets)\n\n"
-            "glute-ham raise (8 reps) (3 sets)\n\n"
-            "machine hip adduction (super set with machine hip abduction) (10-12 reps) (3 sets)\n\n"
-            "machine hip abduction (super set with machine hip adduction) (10-12 reps) (3 sets)\n\n"
-            "seated calf raise (10-12 reps) (3 sets)\n\n"
+            "lying leg curl\n\n"
+            "smith machine reverse lunge\n\n"
+            "glute-ham raise\n\n"
+            "machine hip adduction (super set with machine hip abduction)\n\n"
+            "machine hip abduction (super set with machine hip adduction)\n\n"
+            "seated calf raise\n\n"
             "Ready to log! Just conversationally type in your current exercise, weight, and reps below to permanently store your performance set. (ie. lower: RDL 60 lbs 10 reps)\n\n"
             p2_l2_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "smith machine reverse lunge (8 reps) (3 sets)",
+                    [{"text": "smith machine reverse lunge",
                         "callback_data": "p2l2_smith-machine-reverse-lunge"}],
-                    [{"text": "seated calf raise (10-12 reps) (3 sets)",
+                    [{"text": "seated calf raise",
                         "callback_data": "p2l2_seated-calf-raise"}],
-                    [{"text": "lying leg curl (8-10 reps) (3 sets)",
+                    [{"text": "lying leg curl",
                       "callback_data": "p2l2_lying-leg-curl"}],
                     [{
-                        "text": "machine hip adduction (super set with machine hip abduction) (10-12 reps) (3 sets)", "callback_data": "p2l2_machine-hip-adduction"}],
-                    [{"text": "machine hip abduction (super set with machine hip adduction) (10-12 reps) (3 sets)",
+                        "text": "machine hip adduction (super set with machine hip abduction)", "callback_data": "p2l2_machine-hip-adduction"}],
+                    [{"text": "machine hip abduction (super set with machine hip adduction)",
                       "callback_data": "p2l2_machine-hip-abduction"}],
-                    [{"text": "glute-ham raise (8 reps) (3 sets)",
+                    [{"text": "glute-ham raise",
                       "callback_data": "p2l2_glute-ham-raise"}],
 
 
@@ -2245,13 +2245,13 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             p2_arms_msg_text = "Arms"
             p2_arms_keyboard = {
                 "inline_keyboard": [
-                    [{"text": "slow-eccentric ez-bar skull crusher (10-12 reps) (3 sets)",
+                    [{"text": "slow-eccentric ez-bar skull crusher",
                       "callback_data": "p2a_slow-eccentric-ez-bar-skull-crusher"}],
-                    [{"text": "slow-eccentric bayesian curl (10-12 reps) (3 sets)",
+                    [{"text": "slow-eccentric bayesian curl",
                       "callback_data": "p2a_slow-eccentric-bayesian-curl"}],
-                    [{"text": "triceps diverging pressdown (long rope or 2 ropes) (12-15 reps) (2 sets)", "callback_data": "p2a_triceps-diverging-pressdown-(long-rope-or-2-ropes)"}], [{
-                        "text": "reverse grip cable curl (12-15 reps) (2 sets)", "callback_data": "p2a_reverse-grip-cable-curl"}],
-                    [{"text": "roman chair leg raise crunch (10-20 reps) (3 sets)",
+                    [{"text": "triceps diverging pressdown (long rope or 2 ropes)", "callback_data": "p2a_triceps-diverging-pressdown-(long-rope-or-2-ropes)"}],
+                    [{"text": "reverse grip cable curl", "callback_data": "p2a_reverse-grip-cable-curl"}],
+                    [{"text": "roman chair leg raise crunch",
                         "callback_data": "p2a_roman-chair-leg-raise-crunch"}],
 
                     [{"text": "Finish Workout",
