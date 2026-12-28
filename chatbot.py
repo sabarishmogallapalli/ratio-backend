@@ -1022,8 +1022,12 @@ def sync_weekly_reset(profile: dict, supabase_client) -> dict:
         needs_reset = last_reset < current_week_start
 
     if needs_reset:
+        prev_workouts = profile.get("workouts_completed_this_week") or 0
+        current_week = int(profile.get("current_week") or 1)
+        next_week = current_week + 1 if prev_workouts >= 5 else current_week
         updates = {
             "workouts_completed_this_week": 0,
+            "current_week": next_week,
             "last_weekly_reset": now_local.isoformat(),
         }
         supabase_client.table("user_profiles").update(updates).eq("chat_id", profile["chat_id"]).execute()
